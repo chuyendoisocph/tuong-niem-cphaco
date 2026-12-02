@@ -58,7 +58,9 @@ export function nextAnniversary(deathDate: string | null | undefined, today = ne
   const death = parseLooseDate(deathDate);
   if (!death || death.yearOnly || death.month === null || death.day === null) return null;
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  for (let year = today.getFullYear(); year < today.getFullYear() + 9; year += 1) {
+  // The first anniversary falls a year after the death, so the day itself never reads as "0 năm".
+  const firstYear = Math.max(today.getFullYear(), death.year + 1);
+  for (let year = firstYear; year < firstYear + 9; year += 1) {
     const date: Date = new Date(year, death.month - 1, death.day);
     if (date.getMonth() !== death.month - 1 || date.getDate() !== death.day) continue;
     const targetDay = Date.UTC(year, death.month - 1, death.day);
@@ -67,6 +69,16 @@ export function nextAnniversary(deathDate: string | null | undefined, today = ne
     return { date, daysUntil, years: year - death.year, isToday: daysUntil === 0 };
   }
   return null;
+}
+
+// The mourning period after a death: the page wears a black ribbon and asks for condolences instead of memories.
+export const MOURNING_DAYS = 49;
+
+export function departedDate(deathDate: string | null | undefined, today = new Date()): Date | null {
+  const death = parseLooseDate(deathDate);
+  if (!death || death.yearOnly || death.month === null || death.day === null) return null;
+  const days = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(death.year, death.month - 1, death.day)) / 86_400_000);
+  return days >= 0 && days < MOURNING_DAYS ? new Date(death.year, death.month - 1, death.day) : null;
 }
 
 export function anniversaryLabel(deathDate: string | null | undefined, today = new Date()): string | null {

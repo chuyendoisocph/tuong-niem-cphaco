@@ -8,7 +8,7 @@ import { ShareButton } from "@/components/memorial/ShareButton";
 import { TributeForm } from "@/components/memorial/TributeForm";
 import { WorkExcerpt, YouTubePlayer } from "@/components/memorial/WorkMedia";
 import { useArtist, useArtistPhotos, useArtists, useFlowerCount, useMemorialItems, useOfferFlower, useTributes, type MemorialArtist } from "@/hooks/usePublicMemorial";
-import { directionsUrl, foldVietnamese, formatLifespan, graveMapUrl, innerQuotes, relativesOf, nextAnniversary, parseLooseDate, parseName, publicHttpUrl, restingFacts, restingPlaceName, revisitVerb, tributePrompts, worksHeading, youtubeId } from "@/lib/memorial";
+import { departedDate, directionsUrl, foldVietnamese, formatLifespan, graveMapUrl, innerQuotes, relativesOf, nextAnniversary, parseLooseDate, parseName, publicHttpUrl, restingFacts, restingPlaceName, revisitVerb, tributePrompts, worksHeading, youtubeId } from "@/lib/memorial";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { pageTitle } from "@/lib/site";
 import { resetMetaTags, updateMetaTags } from "@/utils/metaTags";
@@ -111,6 +111,7 @@ export default function MemorialArtist() {
   const showLifeToggle = !!artist.biography && (showTimeline || longBiography);
   const death = parseLooseDate(artist.death_date);
   const nextMemorial = nextAnniversary(artist.death_date, new Date());
+  const departed = departedDate(artist.death_date, new Date());
   const directions = directionsUrl(artist);
   const graveMap = graveMapUrl(artist);
   const graveFacts = restingFacts(artist);
@@ -167,9 +168,10 @@ export default function MemorialArtist() {
           <p className="memorial-life-dates">{formatLifespan(artist.birth_date, artist.death_date)}</p>
           {artist.grave_number && <a className="memorial-hero-grave" href="#noi-an-nghi">Vị trí {artist.grave_number}</a>}
           {artist.tagline && <p className="memorial-tagline">“{innerQuotes(artist.tagline)}”</p>}
-          {nextMemorial?.isToday && <a className="memorial-today-note" href="#tuong-niem"><Flame size={17} aria-hidden="true" />Hôm nay là ngày tưởng niệm {shortName}</a>}
+          {departed && <p className="memorial-departed-note">Vừa từ biệt ngày {dotDate(departed)}</p>}
+          {!departed && nextMemorial?.isToday && <a className="memorial-today-note" href="#tuong-niem"><Flame size={17} aria-hidden="true" />Hôm nay là ngày tưởng niệm {shortName}</a>}
           <div className="memorial-quiet-actions">
-            <a href="#gui-loi"><PenLine size={17} aria-hidden="true" />Gửi lời</a>
+            <a href="#gui-loi"><PenLine size={17} aria-hidden="true" />{departed ? "Gửi lời phân ưu" : "Gửi lời"}</a>
             <button type="button" disabled={offerFlower.isPending} onClick={() => offerFlower.mutate()}><Flower2 size={17} aria-hidden="true" />Dâng hoa</button>
             <ShareButton url={pageUrl} title={artist.name} />
           </div>
@@ -255,11 +257,11 @@ export default function MemorialArtist() {
       <section id="loi-tri-an" className="memorial-shell memorial-section" aria-labelledby="tributes-title">
         <div className="memorial-tribute-layout">
           <div id="gui-loi">
-            <h2 id="tributes-title" className="memorial-section-title">Để lại đôi lời tưởng nhớ</h2>
+            <h2 id="tributes-title" className="memorial-section-title">{departed ? "Gửi lời phân ưu tới gia đình" : "Để lại đôi lời tưởng nhớ"}</h2>
             <TributeForm profileId={artist.id} shortName={shortName} prompts={tributePrompts(shortName, works, artist.name)} />
           </div>
           <div className="memorial-tribute-feed">
-            <h3>{tributes.length ? `Những lời tưởng nhớ (${tributes.length})` : "Những lời tưởng nhớ"}</h3>
+            <h3>{(departed ? "Những lời phân ưu" : "Những lời tưởng nhớ") + (tributes.length ? ` (${tributes.length})` : "")}</h3>
             {tributes.length ? <>
               {visibleTributes.map((tribute) => {
                 const tributePhotos = photosByTribute.get(tribute.id) ?? [];

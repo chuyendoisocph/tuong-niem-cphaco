@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Flame, Map as MapIcon, Play, Search } from "lucid
 import { MemorialFooter, MemorialHeader, MemorialPortrait } from "@/components/memorial/MemorialLayout";
 import { WorkExcerpt, YouTubePlayer } from "@/components/memorial/WorkMedia";
 import { useAllWorks, useArtistQuotes, useArtists, useRecentTributes, useWorkStories, type MemorialArtist, type MemorialItem } from "@/hooks/usePublicMemorial";
-import { ART_FORMS, artFormOf, deathsInMonth, formatLifespan, innerQuotes, nextAnniversary, parseLooseDate, parseName, publicHttpUrl, revisitVerb, workCaption, youtubeId } from "@/lib/memorial";
+import { ART_FORMS, artFormOf, deathsInMonth, departedDate, formatLifespan, innerQuotes, nextAnniversary, parseLooseDate, parseName, publicHttpUrl, revisitVerb, workCaption, youtubeId } from "@/lib/memorial";
 import { memorialImages } from "@/lib/memorialImages";
 import { GRAVE_MAP_URL, SITE_DESCRIPTION, SITE_TITLE, VISIT_INFO } from "@/lib/site";
 import { resetMetaTags, updateMetaTags } from "@/utils/metaTags";
@@ -99,12 +99,17 @@ export default function MemorialHome() {
   const featuredVideo = youtubeId(featuredWork?.url);
   const featuredUrl = featuredVideo ? null : publicHttpUrl(featuredWork?.url);
   const featuredVerb = featuredWork && featuredArtist ? revisitVerb(featuredWork, featuredArtist.name) : "Xem lại";
+  const departed = artists
+    .flatMap((artist) => { const date = departedDate(artist.death_date, today); return date ? [{ artist, date }] : []; })
+    .sort((left, right) => right.date.getTime() - left.date.getTime());
+  // In the weeks after a death, the hero photo card asks for condolences instead of marking an anniversary.
+  const latestDeparted = departed[0] ?? null;
   const shownQuotes = rotate(quotes, quotes.length ? dayOfYear(today) % quotes.length : 0).slice(0, 2);
 
   return <div className="memorial">
     <MemorialHeader />
     {isLoading ? <HomeLoading /> : error ? <main className="memorial-shell memorial-not-found"><h1 className="memorial-section-title">Chưa tải được trang tưởng niệm</h1><p>Đường truyền có thể đang gián đoạn. Bạn có thể thử tải lại.</p><div className="memorial-retry-actions"><button type="button" className="memorial-button" disabled={isFetching} onClick={() => void refetch()}>{isFetching ? "Đang tải lại…" : "Thử tải lại"}</button><Link className="memorial-text-link" to="/danh-sach">Xem danh sách</Link></div></main> : <main>
-      <section className="memorial-home-hero" aria-label="Tưởng nhớ những người đã khuất" data-remembrance={showRemembrance ? (remembranceToday ? "today" : "upcoming") : undefined}>
+      <section className="memorial-home-hero" aria-label="Tưởng nhớ những người đã khuất" data-remembrance={latestDeparted ? "today" : showRemembrance ? (remembranceToday ? "today" : "upcoming") : undefined}>
         <div className="memorial-home-hero-photo">
           {memorialImages.entrance && <img src={memorialImages.entrance} alt="Lối vào Đường Nghệ Sỹ với tảng đá khắc tên giữa luống hoa, Hoa Viên Bình Dương" {...{ fetchpriority: "high" }} />}
         </div>
@@ -116,7 +121,16 @@ export default function MemorialHome() {
             <input type="search" aria-label="Tìm theo tên" placeholder="Tìm một tên" value={search} onChange={(event) => setSearch(event.target.value)} />
             <button className="memorial-button" type="submit">Tìm</button>
           </form>
-          {showRemembrance && heroRemembrance && <Link className="memorial-hero-remembrance" to={artistHref(heroRemembrance.artist)}>
+          {latestDeparted && <Link className="memorial-hero-remembrance" to={`${artistHref(latestDeparted.artist)}#gui-loi`}>
+            <MemorialPortrait src={latestDeparted.artist.avatar_url} name={latestDeparted.artist.name} loading="eager" />
+            <span className="memorial-hero-remembrance-copy">
+              <span className="memorial-hero-remembrance-status"><Flame size={18} aria-hidden="true" />Vừa từ biệt</span>
+              <strong>{latestDeparted.artist.name}</strong>
+              <span className="memorial-hero-remembrance-meta">{formatLifespan(latestDeparted.artist.birth_date, latestDeparted.artist.death_date)} · {latestDeparted.date.getDate()}/{latestDeparted.date.getMonth() + 1}</span>
+              <span className="memorial-hero-remembrance-cta">Gửi lời phân ưu<ArrowRight size={17} aria-hidden="true" /></span>
+            </span>
+          </Link>}
+          {!latestDeparted && showRemembrance && heroRemembrance && <Link className="memorial-hero-remembrance" to={artistHref(heroRemembrance.artist)}>
             <MemorialPortrait src={heroRemembrance.artist.avatar_url} name={heroRemembrance.artist.name} loading="eager" />
             <span className="memorial-hero-remembrance-copy">
               <span className="memorial-hero-remembrance-status"><Flame size={18} aria-hidden="true" />{previewRemembrance && "Bản xem thử · "}{remembranceToday ? "Hôm nay là ngày tưởng niệm" : `Còn ${heroRemembrance.daysUntil} ngày đến ngày tưởng niệm`}</span>
@@ -148,7 +162,7 @@ export default function MemorialHome() {
           {selectedArtists.map((artist) => {
             const day = parseLooseDate(artist.death_date)?.day ?? 0;
             const isPast = selectedMonth === currentMonth && day < today.getDate();
-            const isToday = selectedMonth === currentMonth && day === today.getDate();
+            const isToday = selectedMonth === currentMonth && day === today.getDate() && !departedDate(artist.death_date, today);
             const daysUntil = selectedMonth === currentMonth ? nextAnniversary(artist.death_date, today)?.daysUntil : null;
             const isUpcoming = daysUntil !== null && daysUntil !== undefined && daysUntil > 0 && daysUntil <= 7;
             return <Link key={artist.id} to={artistHref(artist)} className={"memorial-artist-card memorial-name-link" + (isPast ? " is-past" : "")}>
