@@ -406,6 +406,8 @@ const RELATIVES: Record<string, { slug: string; relation: string }[]> = {
   "duy-quang": [{ slug: "pham-duy", relation: "Cha" }, { slug: "thai-hang", relation: "Mẹ" }],
   "tam-van": [{ slug: "nhi-kieu", relation: "Vợ" }],
   "nhi-kieu": [{ slug: "tam-van", relation: "Chồng" }],
+  "lu-nhat-vu": [{ slug: "le-giang", relation: "Vợ" }],
+  "le-giang": [{ slug: "lu-nhat-vu", relation: "Chồng" }],
 };
 
 export const relativesOf = (slug: string | null | undefined) => (slug ? RELATIVES[slug] ?? [] : []);
